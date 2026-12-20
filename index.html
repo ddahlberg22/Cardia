@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Duel for Cardia</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0f2b27;--bg2:#163a35;--pan:#1b4741;--ink:#f2ebd7;--mut:#a9c2b9;--gold:#e5ba4c;--line:#2d5c55;--G:#3d8c4c;--Y:#c99a1c;--R:#bd3f2d;--B:#2f5ea6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 80% at 50% 30%,#18443e,var(--bg) 70%);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Cinzel,serif;margin:0;line-height:1.1}
+button{font:600 15px "Alegreya Sans",sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--gold);background:var(--gold);color:#1b1505;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,.card:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+input,select{font:16px "Alegreya Sans",sans-serif;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0c2421;color:var(--ink)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px max(16px,calc(50% - 620px));border-bottom:1px solid var(--line);background:#0c2421}
+header h1{font-size:clamp(22px,3vw,30px);color:var(--gold);flex:1}
+header .loc{font-size:14px;color:var(--mut)}
+main{max-width:1240px;margin:0 auto;padding:12px 16px 40px}
+.strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 12px;background:var(--bg2);border:1px solid var(--line);border-radius:12px}
+.strip .who{font:700 18px Cinzel,serif}
+.rings{display:flex;gap:4px}
+.ring,.slot{width:22px;height:22px;border-radius:50%;display:inline-block}
+.ring{border:5px solid var(--gold);box-shadow:0 0 0 1px #5a4310,inset 0 0 0 1px #5a4310;background:transparent}
+.slot{border:2px dashed #3f6f67}
+.stat{font-size:14px;color:var(--mut)}
+.stat b{color:var(--ink);font-size:16px}
+.mini{display:flex;gap:2px}
+.mini i{width:14px;height:20px;border-radius:3px;background:repeating-linear-gradient(45deg,#1d5a52 0 4px,#14423c 4px 8px);border:1px solid var(--gold)}
+.board{display:flex;gap:12px;overflow-x:auto;padding:16px 4px;min-height:calc(var(--cw)*2.9);align-items:center;scroll-snap-type:x proximity}
+.board:empty::before{content:"The table is empty. Play a card to begin the first encounter.";color:var(--mut);margin:auto}
+.enc{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none;scroll-snap-align:end}
+.enc .ei{font:600 13px Cinzel,serif;color:var(--mut)}
+.enc.pend .ei{color:var(--gold)}
+</style>
+<style>
+:root{--cw:clamp(66px,10.5vw,108px)}
+.card{width:var(--cw);aspect-ratio:5/7;border-radius:10px;position:relative;flex:none;border:3px solid #ead9a6;box-shadow:0 4px 12px #0007;overflow:visible;cursor:pointer;color:#fff;transition:transform .15s}
+.card.fG{background:linear-gradient(165deg,#5fb06d,var(--G) 45%,#1f4d28)}
+.card.fY{background:linear-gradient(165deg,#f0c64c,var(--Y) 45%,#6b4f06)}
+.card.fR{background:linear-gradient(165deg,#e46a52,var(--R) 45%,#5e1a10)}
+.card.fB{background:linear-gradient(165deg,#5f8ad0,var(--B) 45%,#16305e)}
+.card .no{position:absolute;left:6px;top:2px;font:800 calc(var(--cw)*.3)/1 Cinzel,serif;text-shadow:0 2px 0 #0006}
+.card .em{position:absolute;right:6%;top:12%;width:48%;fill:#fff;opacity:.88;filter:drop-shadow(0 2px 2px #0005)}
+.card .nm{position:absolute;left:0;right:0;bottom:16%;padding:2px 4px;text-align:center;font:600 12px/1.05 Cinzel,serif;background:#0007}
+.card .ty{position:absolute;left:0;right:0;bottom:3%;text-align:center;font-size:11px;letter-spacing:.02em;opacity:.9}
+.card.back{background:repeating-linear-gradient(45deg,#1f625a 0 8px,#164a44 8px 16px);cursor:default}
+.card.back i{position:absolute;inset:30% 22%;border-radius:50%;border:5px solid var(--gold);opacity:.8}
+.card.gap,.card.empty{border:2px dashed #3f6f67;background:transparent;box-shadow:none;cursor:default}
+.card.won{box-shadow:0 0 0 3px var(--gold),0 4px 14px #000a}
+.card.lost{filter:saturate(.55) brightness(.8)}
+.card.peek{opacity:.75}
+.card.sel{transform:translateY(-12px);box-shadow:0 0 0 3px #fff,0 8px 18px #000a}
+.card.pickable{box-shadow:0 0 0 3px #fff,0 0 18px #fff8;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 3px var(--gold),0 0 22px #e5ba4caa}}
+.card .mod{position:absolute;right:-8px;bottom:26%;background:#f2ebd7;color:#1b1505;border-radius:999px;padding:1px 7px;font:800 14px Cinzel,serif;box-shadow:0 2px 4px #0008}
+.card .mod.neg{background:#2a1714;color:#ffb4a5;border:1px solid #ffb4a5}
+.card .mod small{font:500 11px "Alegreya Sans";margin-left:3px;opacity:.75}
+.card .ong{position:absolute;left:-8px;bottom:26%;width:26px;height:26px;border-radius:50%;background:#5b2d82;border:2px solid #d7b8ff;display:grid;place-items:center;font:700 16px/1 serif}
+.card .sigs{position:absolute;right:-9px;top:-9px;display:flex;flex-direction:column;gap:2px}
+.card .tag{position:absolute;left:4px;right:4px;top:42%;text-align:center;font:600 11px "Alegreya Sans";background:#000a;border-radius:6px;font-style:normal}
+</style><style>
+#prompt{margin:14px 0 8px;padding:14px 16px;border-radius:12px;background:var(--pan);border:1px solid var(--gold)}
+#prompt h2{font-size:20px;margin-bottom:6px}
+#prompt p{margin:4px 0 10px;color:var(--mut)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.hand{display:flex;gap:10px;overflow-x:auto;padding:18px 6px 10px;min-height:calc(var(--cw)*1.4 + 28px)}
+#info{min-height:64px;padding:10px 14px;border-left:4px solid var(--gold);background:#0c2421;border-radius:0 10px 10px 0;margin:6px 0 14px}
+#info h3{font-size:17px}
+#info p{margin:4px 0 0}
+#info .meta{font-size:14px;color:var(--mut)}
+.lower{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+details{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{font:600 16px Cinzel,serif;cursor:pointer;min-height:32px}
+#log{margin:8px 0 0;padding-left:20px;max-height:280px;overflow:auto;font-size:15px}
+#log li{margin:2px 0}
+#log .r{color:var(--mut);font-size:13px}
+.rules p,.rules li{font-size:15px}
+.tb{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tb button{min-height:40px;padding:6px 12px}
+.pile{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;--cw:58px}
+.pile .card .nm{font-size:11px}
+.code{font:800 26px Cinzel,serif;color:var(--gold);letter-spacing:.12em}
+</style><style>
+#menu{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));padding-top:12px}
+.hero{grid-column:1/-1;display:flex;gap:24px;align-items:center;flex-wrap:wrap;padding:10px 0}
+.hero .fan{display:flex;--cw:86px}
+.hero .fan .card{margin-left:-26px;transform:rotate(var(--r));cursor:default}
+.hero .fan .card:first-child{margin-left:0}
+.hero h2{font-size:clamp(28px,4.5vw,46px);color:var(--gold)}
+.hero p{max-width:56ch;color:var(--mut);margin:8px 0 0}
+.box{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.box h3{font-size:19px}
+.box label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.box small{color:var(--mut);font-size:14px}
+.err{color:#ffb4a5;font-size:14px}
+</style>
+<style>
+[hidden]{display:none!important}
+.card.art{background-size:cover;background-position:center;border-width:2px}
+.card.art .no,.card.art .em,.card.art .nm,.card.art .ty{display:none}
+.card.back.art i{display:none}
+.net{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:#c9705f;flex:none}
+.dot.on{background:#7fd38c}
+.share{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.share input{flex:1 1 240px}
+#info{display:flex;gap:14px;align-items:flex-start}
+#info img{width:110px;border-radius:8px;flex:none}
+#artView{padding-top:12px}
+#artView h2{color:var(--gold);font-size:clamp(24px,3.5vw,36px)}
+#artView>p{color:var(--mut);max-width:70ch}
+#artView h3{margin:22px 0 8px;font-size:19px}
+.artgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px}
+.aslot{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center}
+.atile{width:100%;aspect-ratio:5/7;border-radius:10px;border:2px dashed #4f8178;background:#0c2421 center/cover;color:var(--mut);padding:6px;font:600 13px Cinzel,serif}
+.atile.has{border:2px solid #ead9a6}
+.aslot small{font-size:13px;color:var(--mut);line-height:1.2}
+.aslot .x{min-height:32px;padding:2px 10px;font-size:13px}
+.atile.loc{aspect-ratio:7/5}
+.joinhi{outline:3px solid var(--gold);outline-offset:3px}
+#locBody{display:flex;gap:14px;align-items:flex-start;margin-top:8px}
+#locBody img{width:160px;border-radius:8px}
+</style>
+</head>
+<body>
+<header><h1>Duel for Cardia</h1><span class="loc" id="locchip"></span><button class="ghost" id="undoBtn" hidden>Undo</button><button class="ghost" id="artBtn">Card photos</button><button class="ghost" id="menuBtn">New game</button></header>
+<main>
+<div id="game" hidden>
+ <div class="strip" id="oppStrip"></div>
+ <div class="board" id="board"></div>
+ <div class="strip" id="meStrip"></div>
+ <section id="prompt"></section>
+ <div class="hand" id="hand"></div>
+ <section id="info"></section>
+ <div class="lower">
+  <details id="locBox"><summary>Location</summary><div id="locBody"></div></details>
+  <details id="logBox" open><summary>Game log</summary><ol id="log"></ol></details>
+  <details id="tools"><summary>Table tools</summary><div id="toolBody"></div></details>
+  <details><summary>Rules in brief</summary><div class="rules" id="rules"></div></details>
+ </div>
+</div>
+<section id="menu">
+<div class="hero"><div class="fan" id="fan"></div><div><h2>Win five signets to rule Cardia</h2><p>Both players play a card face down. The higher influence takes the signet, and the losing card's ability fires. Cards stay on the table, so later abilities can change earlier encounters.</p></div></div>
+<div class="box"><h3>Game settings</h3>
+ <label>Your name<input id="nameIn" maxlength="20" placeholder="Your name"></label>
+ <label>Deck<select id="deckIn"><option value="I">Deck I (start here)</option><option value="II">Deck II</option></select></label>
+ <label>Location<select id="locIn"></select></label>
+</div>
+<div class="box"><h3>Against the computer</h3><small>Plays in this browser. You can undo your moves.</small><button id="aiBtn">Start a game</button><button class="ghost" id="aiResume" hidden>Resume the last game</button></div>
+<div class="box" id="friendBox"><h3>Against a friend, live</h3><small>Start a game and send your friend the link. You both need the page open at the same time. Your browser keeps the game, so you can come back to it later.</small>
+ <button id="hostBtn">Start a live game</button><button class="ghost" id="hostResume" hidden></button>
+ <label>Join with a code<input id="codeIn" maxlength="6" placeholder="e.g. KQ7XM" autocapitalize="characters"></label><button class="ghost" id="joinBtn">Join</button>
+ <div class="err" id="joinStatus"></div></div>
+</section>
+<section id="artView" hidden>
+ <h2>Card photos</h2>
+ <p>Photograph your own cards and add them here. Crop each photo tightly to the card first. The photos stay in this browser on this device, and when you play a friend live they're sent straight to their browser for that game only. They are never uploaded to the website.</p>
+ <div class="opts"><button class="ghost" data-go="exportArt">Save photos to a file</button><button class="ghost" data-go="importArt">Load photos from a file</button><button data-go="closeArt">Done</button></div>
+ <div id="artGrid"></div>
+</section>
+<input type="file" id="fileIn" accept="image/*" hidden>
+<input type="file" id="bulkIn" accept="image/*" multiple hidden>
+<input type="file" id="packIn" accept=".json,application/json" hidden>
+</main>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+{
+// ---------- card data (abilities written in our own words) ----------
+const DECK={I:[
+['Hired Blade','i','Discard this card and the card it faced.'],
+['Void Mage','i','Remove every modifier, or the ongoing token, from one card in play.'],
+['Surgeon','i','Your next card gets −5 influence.'],
+['Mediator','o','This encounter counts as a tie.'],
+['Saboteur','i','Your opponent discards the top 2 cards of their deck.'],
+['Fortune Teller','i','Next encounter, your opponent must play their card face up first.'],
+['Palace Guard','i','Name a faction. Your opponent may discard a card of that faction from hand. If they don\u2019t, this card gets +7.'],
+['Judge','o','You win every tied encounter, past and future.'],
+['Ambusher','i','Name a faction. Your opponent discards every card of that faction from hand.'],
+['Puppeteer','i','Discard the card you faced and replace it with a random card from your opponent\u2019s hand. That card\u2019s ability does not fire.'],
+['Clockmaker','i','+3 to your card in the previous encounter and +3 to your next card.'],
+['Treasurer','o','The winning card of the previous encounter holds one extra signet.'],
+['Swamp Guardian','i','Take another of your played cards back to hand, discard the card it faced, and draw one extra card at the end of the round.'],
+['Magistra','i','Copy and use the instant ability of one of your played cards with equal or higher influence.'],
+['Inventor','i','+3 to one card in play and −3 to another.'],
+['Djinn','i','You win the game.']],
+II:[
+['Poisoner','i','Lower the card you faced until the encounter is a tie.'],
+['Kinesis Mage','i','Move all modifiers and ongoing tokens from one of your cards onto another card in play.'],
+['Envoy','i','−3 to this card or the card it faced, or to your next card.'],
+['Tax Collector','i','+4 to this card.'],
+['Revolutionary','i','Your opponent discards 2 cards from hand, then draws 2.'],
+['Librarian','i','After your next card is revealed, give it +2 or −2.'],
+['Prodigy','i','+3 to one of your cards with influence 8 or less.'],
+['Aristocrat','o','If this card wins its encounter, it holds one extra signet.'],
+['Blackmailer','i','Name a faction. If your opponent\u2019s next card is not of that faction, they discard 2 cards from hand.'],
+['Illusionist','i','Use the ability of another of your cards that is currently losing.'],
+['Engineer','i','Your next card gets +5 once abilities have resolved.'],
+['Counselor','o','You win the previous encounter.'],
+['Witch King','i','Name a faction. Your opponent discards every card of it from hand and deck, then shuffles.'],
+['Elemental','i','Discard an instant card from your hand and use its ability, then draw a card.'],
+['Mechanical Djinn','o','If you win the following encounter, you win the game.'],
+['Successor','i','Your opponent discards their whole deck and all but 2 cards in hand.']]};
+for(const k in DECK)DECK[k]=DECK[k].map(([n,t,x])=>({n,t,x}));
+const LOCS={serpent:['Serpent Temple',1,'Whenever you win a past encounter, draw 1 card and your opponent discards 1 card from hand.'],
+bazaar:['Bazaar',1,'No draw at the end of the round. Whenever you hold 1 card or fewer, draw 4 at once.'],
+founders:['Founder\u2019s Day',1,'Win 3 encounters in a row and you win the game.'],
+library:['Grand Library',2,'Start with 2 cards in hand. Draw 2 at the end of each round.'],
+scrapyard:['Scrapyard',2,'Draw 2 at the end of each round, then put 1 card from your hand under your deck.'],
+auction:['Auction House',2,'When you reveal a card weaker than your card in the previous encounter, discard the top card of your deck.'],
+catacombs:['Haunted Catacombs',3,'Reveal a card of the same faction as your previous card and you lose at once.'],
+fog:['Foggy Swamp',3,'Cards stay face down when played. Each round, the previous encounter is revealed and resolved instead.']};
+const FAC=['G','Y','R','B'],FN={G:'Green',Y:'Yellow',R:'Red',B:'Blue'};
+const fac=n=>FAC[(n-1)%4];
+const EMB={G:'<path d="M20 3C7 12 5 27 20 37C35 27 33 12 20 3Z"/><path d="M20 9V33M20 18l-6-4M20 25l7-5" stroke="#0005" stroke-width="2" fill="none"/>',
+Y:'<path d="M20 2l4.6 12.4H38l-10.8 8 4.1 13.2L20 27.8 8.7 35.6l4.1-13.2L2 14.4h13.4z"/>',
+R:'<path d="M20 2c6 10 13 14 11 25-1 7-6 11-11 11S9 34 9 27c0-7 6-10 5-17 4 3 6 7 6 11 3-4 2-11 0-19z"/>',
+B:'<path d="M4 30L7 11l8 9 5-13 5 13 8-9 3 19z"/><rect x="4" y="32" width="32" height="5" rx="1"/>'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---------- engine: the whole game is replayed from setup + action list ----------
+class Need{constructor(s){this.s=s}}
+const OVER={};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+function shuffle(S,arr){for(let i=arr.length-1;i>0;i--){const j=Math.floor(S.r()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}}
+const def=(S,u)=>DECK[S.set][S.C[u].n-1];
+const inf=(S,u)=>S.C[u].n+S.C[u].m;
+const N=(S,p)=>S.names[p];
+const cn=(S,u)=>`${def(S,u).n} (${inf(S,u)})`;
+function msg(S,t){S.msgs.push({r:S.round,t})}
+function end(S,w,why){S.over={w,why};msg(S,why+' '+(w<0?'The game is a draw.':N(S,w)+' wins the game.'));throw OVER}
+function draw(S,p,k){const P=S.P[p];let d=0;for(;d<k&&P.deck.length;d++)P.hand.push(P.deck.pop());return d}
+const encOf=(S,u)=>S.enc.findIndex(e=>e.c.includes(u));
+function opposite(S,u){const e=S.enc[encOf(S,u)];return e?e.c[1-S.C[u].p]:null}
+function clear(S,u){Object.assign(S.C[u],{m:0,o:false,lib:0,bm:null,eq:0})}
+function discardPlayed(S,u){const i=encOf(S,u);if(i<0)return;const e=S.enc[i];e.c[e.c.indexOf(u)]=null;clear(S,u);S.P[S.C[u].p].disc.push(u);if(!e.c[0]&&!e.c[1])S.enc.splice(i,1)}
+function discardHand(S,p,u){const P=S.P[p],k=P.hand.indexOf(u);if(k>=0){P.hand.splice(k,1);P.disc.push(u)}}
+function discardTop(S,p,k){const P=S.P[p];let d=0;while(d<k&&P.deck.length){P.disc.push(P.deck.pop());d++}return d}
+function label(S,u,v){return `${S.C[u].p===v?'Your':'Their'} ${cn(S,u)}`}
+
+function init(setup){
+ const S={set:setup.deck,loc:setup.loc,r:rng(setup.seed),C:{},P:[],enc:[],msgs:[],names:setup.names.slice(),round:0,over:null,adj:[0,0],reveal:null,faceUp:null,pick:[null,null],need:null,A:[],ai:0};
+ for(const p of [0,1]){const deck=[];for(let n=1;n<=16;n++){const u='ab'[p]+n;S.C[u]={u,p,n,m:0,o:false,lib:0,bm:null,eq:0};deck.push(u)}
+  shuffle(S,deck);S.P.push({deck,hand:[],disc:[],next:0,lib:0,eng:0,bm:null,extra:0})}
+ for(const p of [0,1])draw(S,p,setup.loc==='library'?2:5);
+ return S}
+
+function evalAll(S){
+ const I=S.set==='I',ongs=[];
+ S.enc.forEach((e,i)=>e.c.forEach((u,p)=>{if(u&&!e.hid&&S.C[u].o&&def(S,u).t==='o')ongs.push({u,p,n:S.C[u].n,i})}));
+ const has=n=>ongs.filter(o=>o.n===n);
+ const R=S.enc.map(e=>{if(e.hid)return{w:null,win:null,sig:[0,0],hid:1};const[a,b]=e.c.map(u=>u?inf(S,u):-99);return{w:a>b?0:b>a?1:-1,sig:[0,0]}});
+ if(I)has(4).forEach(o=>{R[o.i].w=-1});
+ else has(12).forEach(o=>{const r=R[o.i-1];if(r&&!r.hid)r.w=o.p});
+ const judges=I?[...new Set(has(8).map(o=>o.p))]:[];
+ R.forEach(r=>{if(r.hid)return;if(r.w>=0){r.sig[r.w]=1;r.win=r.w}else{judges.forEach(p=>r.sig[p]=1);r.win=judges.length===1?judges[0]:-1}});
+ if(I)has(12).forEach(o=>{const r=R[o.i-1];if(r&&!r.hid){if(r.win>=0)r.sig[r.win]++;else judges.forEach(p=>r.sig[p]++)}});
+ else has(8).forEach(o=>{if(R[o.i].win===o.p)R[o.i].sig[o.p]++});
+ const tot=[S.adj[0],S.adj[1]];R.forEach(r=>{tot[0]+=r.sig[0];tot[1]+=r.sig[1]});
+ return{R,tot}}
+
+function upkeep(S){if(S.loc==='bazaar'&&!S.over)for(const p of [0,1]){const P=S.P[p];if(P.hand.length<=1&&P.deck.length){const d=draw(S,p,4);msg(S,`Bazaar: ${N(S,p)} draws ${d}.`)}}}
+function tool(S,a){
+ const c=a.u&&S.C[a.u];
+ if(a.k==='name'){S.names[a.p]=String(a.v||'').slice(0,20)||S.names[a.p];return}
+ if(a.k==='mod'&&c&&encOf(S,a.u)>=0){c.m+=a.v;msg(S,`${N(S,a.p)} adjusts ${cn(S,a.u)} by ${a.v>0?'+':''}${a.v} by hand.`)}
+ if(a.k==='ong'&&c&&encOf(S,a.u)>=0){c.o=!c.o;msg(S,`${N(S,a.p)} ${c.o?'adds':'removes'} an ongoing token on ${cn(S,a.u)} by hand.`)}
+ if(a.k==='draw'){const d=draw(S,a.p,1);msg(S,`${N(S,a.p)} draws ${d} card by hand.`)}
+ if(a.k==='shuf'){shuffle(S,S.P[a.p].deck);msg(S,`${N(S,a.p)} shuffles their deck.`)}
+ if(a.k==='sig'){S.adj[a.p]+=a.v;msg(S,`${N(S,a.p)} ${a.v>0?'takes':'returns'} a signet by hand.`)}
+ if(a.k==='disc'&&S.P[a.p].hand.includes(a.u)){discardHand(S,a.p,a.u);msg(S,`${N(S,a.p)} discards ${cn(S,a.u)} from hand by hand.`)}
+}
+function ask(S,spec){
+ for(;;){upkeep(S);
+  if(S.ai>=S.A.length)throw new Need(spec);
+  const a=S.A[S.ai++];
+  if(a.t==='tool'){tool(S,a);continue}
+  if(spec.k==='opt'&&a.t==='opt'&&a.p===spec.p&&spec.o.some(o=>o.v===a.v))return a.v;
+  if(spec.k==='play'&&a.t==='play'&&spec.who.includes(a.p)&&S.P[a.p].hand.includes(a.v))return a;
+ }}
+function opt(S,p,q,o){if(!o.length)return null;if(o.length===1)return o[0].v;return ask(S,{k:'opt',p,q,o})}
+const faction=(S,p,q)=>opt(S,p,q,FAC.map(f=>({v:f,l:FN[f]})));
+function chooseDiscards(S,p,k,why){for(let j=0;j<k&&S.P[p].hand.length;j++){const u=opt(S,p,`${why}: discard a card from your hand (${j+1} of ${k})`,S.P[p].hand.map(u=>({v:u,l:cn(S,u)})));discardHand(S,p,u);msg(S,`${N(S,p)} discards ${cn(S,u)}.`)}}
+
+function activate(S,L,u){
+ if(!u||encOf(S,u)<0)return;
+ if(def(S,u).t==='o'){S.C[u].o=true;msg(S,`${def(S,u).n}'s ongoing ability takes effect.`);return}
+ ability(S,S.C[u].n,L,u)}
+
+function ability(S,n,L,me){
+ const O=1-L,P=S.P,played=f=>S.enc.flatMap(e=>e.hid?[]:e.c.filter(u=>u&&(!f||f(u)))),lo=(arr,v=L)=>arr.map(u=>({v:u,l:label(S,u,v)}));
+ const mine=u=>S.C[u].p===L;
+ switch(S.set+n){
+ case'I1':{const o=opposite(S,me);discardPlayed(S,me);if(o)discardPlayed(S,o);msg(S,'Hired Blade: both cards are discarded.');break}
+ case'I2':{const u=opt(S,L,'Void Mage: choose a card to clear',lo(played(u=>S.C[u].m||S.C[u].o)));if(!u){msg(S,'Void Mage: nothing to clear.');break}
+  const c=S.C[u];const w=c.m&&c.o?opt(S,L,'Void Mage: remove which?',[{v:'m',l:'Its modifiers'},{v:'o',l:'Its ongoing token'}]):(c.m?'m':'o');
+  if(w==='m')c.m=0;else c.o=false;msg(S,`Void Mage clears ${w==='m'?'modifiers':'the ongoing token'} from ${def(S,u).n}.`);break}
+ case'I3':P[L].next-=5;msg(S,`Surgeon: ${N(S,L)}'s next card will get −5.`);break;
+ case'I5':msg(S,`Saboteur: ${N(S,O)} discards ${discardTop(S,O,2)} from the top of their deck.`);break;
+ case'I6':S.reveal=O;msg(S,`Fortune Teller: ${N(S,O)} must play face up first next encounter.`);break;
+ case'I7':{const f=faction(S,L,'Palace Guard: name a faction');msg(S,`Palace Guard names ${FN[f]}.`);const h=P[O].hand.filter(u=>fac(S.C[u].n)===f);
+  const x=h.length?ask(S,{k:'opt',p:O,q:`Palace Guard named ${FN[f]}. Discard one ${FN[f]} card, or let the Guard gain +7?`,o:[...h.map(u=>({v:u,l:'Discard '+cn(S,u)})),{v:'no',l:'Keep my cards (Guard gets +7)'}]}):'no';
+  if(x==='no'){S.C[me].m+=7;msg(S,'Palace Guard gains +7.')}else{discardHand(S,O,x);msg(S,`${N(S,O)} discards ${cn(S,x)}.`)}break}
+ case'I9':{const f=faction(S,L,'Ambusher: name a faction');const h=P[O].hand.filter(u=>fac(S.C[u].n)===f);h.forEach(u=>discardHand(S,O,u));msg(S,`Ambusher names ${FN[f]}: ${N(S,O)} discards ${h.length?h.map(u=>cn(S,u)).join(', '):'nothing'}.`);break}
+ case'I10':{const o=opposite(S,me);if(o)discardPlayed(S,o);const h=P[O].hand;if(!h.length)end(S,L,`Puppeteer: ${N(S,O)} has no card to replace it.`);
+  const r=h[Math.floor(S.r()*h.length)];h.splice(h.indexOf(r),1);S.enc[encOf(S,me)].c[O]=r;msg(S,`Puppeteer swaps in ${N(S,O)}'s ${cn(S,r)}.`);break}
+ case'I11':{const i=encOf(S,me);if(i>0){const pu=S.enc[i-1].c[L];if(pu&&!S.enc[i-1].hid)S.C[pu].m+=3}P[L].next+=3;msg(S,'Clockmaker: +3 to the previous card and the next card.');break}
+ case'I13':{const u=opt(S,L,'Swamp Guardian: take which card back to hand?',lo(played(u=>mine(u)&&u!==me)));
+  if(u){const o=opposite(S,u),e=S.enc[encOf(S,u)];e.c[L]=null;clear(S,u);P[L].hand.push(u);if(o)discardPlayed(S,o);else S.enc.splice(S.enc.indexOf(e),1);msg(S,`Swamp Guardian returns ${def(S,u).n} to hand.`)}
+  P[L].extra++;break}
+ case'I14':{const m=inf(S,me);const u=opt(S,L,'Magistra: copy which ability?',lo(played(u=>mine(u)&&u!==me&&inf(S,u)>=m&&def(S,u).t==='i')));
+  if(!u){msg(S,'Magistra: no card to copy.');break}msg(S,`Magistra copies ${def(S,u).n}.`);ability(S,S.C[u].n,L,me);break}
+ case'I15':{const a=opt(S,L,'Inventor: +3 to which card?',lo(played()));if(a)S.C[a].m+=3;const b=opt(S,L,'Inventor: −3 to which card?',lo(played(u=>u!==a)));if(b)S.C[b].m-=3;
+  msg(S,`Inventor: +3 to ${a?def(S,a).n:'nothing'}, −3 to ${b?def(S,b).n:'nothing'}.`);break}
+ case'I16':end(S,L,'The Djinn grants victory!');
+ case'II1':{const o=opposite(S,me);if(o){const d=inf(S,o)-inf(S,me);if(d>0){S.C[o].m-=d;msg(S,`Poisoner: ${def(S,o).n} gets −${d}.`)}}break}
+ case'II2':{const s=opt(S,L,'Kinesis Mage: move tokens from which of your cards?',lo(played(u=>mine(u)&&(S.C[u].m||S.C[u].o))));if(!s){msg(S,'Kinesis Mage: nothing to move.');break}
+  const d=opt(S,L,'Kinesis Mage: move them onto which card?',lo(played(u=>u!==s)));if(d){const a=S.C[s],b=S.C[d];b.m+=a.m;b.o=b.o||a.o;a.m=0;a.o=false;msg(S,`Kinesis Mage moves tokens from ${def(S,s).n} to ${def(S,d).n}.`)}break}
+ case'II3':{const v=opt(S,L,'Envoy: −3 to which card?',[...lo([me,opposite(S,me)].filter(Boolean)),{v:'next',l:'Your next card'}]);if(v==='next')P[L].next-=3;else S.C[v].m-=3;msg(S,`Envoy: −3 to ${v==='next'?N(S,L)+"'s next card":def(S,v).n}.`);break}
+ case'II4':S.C[me].m+=4;msg(S,'Tax Collector gains +4.');break;
+ case'II5':chooseDiscards(S,O,2,'Revolutionary');msg(S,`${N(S,O)} draws ${draw(S,O,2)}.`);break;
+ case'II6':P[L].lib=1;msg(S,`Librarian: ${N(S,L)} will adjust their next card by ±2.`);break;
+ case'II7':{const u=opt(S,L,'Prodigy: +3 to which of your cards?',lo(played(u=>mine(u)&&inf(S,u)<=8)));if(u){S.C[u].m+=3;msg(S,`Prodigy: +3 to ${def(S,u).n}.`)}break}
+ case'II9':{const f=faction(S,L,'Blackmailer: name a faction');P[O].bm=f;msg(S,`Blackmailer names ${FN[f]}.`);break}
+ case'II10':{const {R}=evalAll(S);const u=opt(S,L,'Illusionist: use which losing card\u2019s ability?',lo(played(u=>mine(u)&&u!==me&&R[encOf(S,u)].win===O)));
+  if(!u){msg(S,'Illusionist: no losing card to use.');break}msg(S,`Illusionist uses ${def(S,u).n}.`);if(def(S,u).t==='o')S.C[u].o=true;else ability(S,S.C[u].n,L,u);break}
+ case'II11':P[L].eng+=5;msg(S,`Engineer: ${N(S,L)}'s next card gets +5 after abilities.`);break;
+ case'II13':{const f=faction(S,L,'Witch King: name a faction');const P2=P[O],x=[...P2.hand,...P2.deck].filter(u=>fac(S.C[u].n)===f);
+  P2.hand=P2.hand.filter(u=>!x.includes(u));P2.deck=P2.deck.filter(u=>!x.includes(u));P2.disc.push(...x);shuffle(S,P2.deck);msg(S,`Witch King names ${FN[f]}: ${N(S,O)} discards ${x.length} cards.`);break}
+ case'II14':{const u=opt(S,L,'Elemental: discard which instant card from your hand?',P[L].hand.filter(u=>def(S,u).t==='i'&&S.C[u].n!==14).map(u=>({v:u,l:cn(S,u)})));
+  if(u){discardHand(S,L,u);msg(S,`Elemental uses ${def(S,u).n}.`);ability(S,S.C[u].n,L,me)}draw(S,L,1);break}
+ case'II16':{msg(S,`Successor: ${N(S,O)} discards ${discardTop(S,O,99)} cards from their deck.`);while(P[O].hand.length>2){const u=ask(S,{k:'opt',p:O,q:'Successor: discard a card (you keep 2)',o:P[O].hand.map(u=>({v:u,l:cn(S,u)}))});discardHand(S,O,u)}break}
+ }}
+
+function checkWins(S,p3){
+ const{R,tot}=evalAll(S);
+ if(S.set==='II')S.enc.forEach((e,i)=>e.c.forEach((u,p)=>{if(u&&S.C[u].o&&S.C[u].n===15&&R[i+1]&&!R[i+1].hid&&R[i+1].win===p)end(S,p,'Mechanical Djinn: the following encounter was won.')}));
+ if(S.loc==='founders'){let run=0,who=-1;for(const r of R){if(r.hid||r.win<0){run=0;who=-1;continue}if(r.win===who)run++;else{who=r.win;run=1}if(run>=3)end(S,who,'Founder\u2019s Day: three encounters in a row.')}}
+ if(p3)for(const p of [0,1])if(tot[p]>=5&&tot[p]>tot[1-p])end(S,p,`${N(S,p)} holds ${tot[p]} signets.`)}
+
+function resolve(S,e){
+ msg(S,`${S.loc==='fog'?'Revealed':'Encounter'}: ${N(S,0)}'s ${cn(S,e.c[0])} vs ${N(S,1)}'s ${cn(S,e.c[1])}.`);
+ const lose=[0,0];
+ for(const p of [0,1]){const u=e.c[p];if(!u)continue;const c=S.C[u];
+  if(c.lib){c.lib=0;const v=opt(S,p,`Librarian: adjust your revealed ${cn(S,u)}`,[{v:2,l:'+2'},{v:-2,l:'−2'}]);c.m+=v;msg(S,`Librarian: ${def(S,u).n} gets ${v>0?'+2':'−2'}.`)}
+  if(c.bm){const f=c.bm;c.bm=null;if(fac(c.n)!==f){msg(S,`Blackmail: ${N(S,p)} did not play ${FN[f]}.`);chooseDiscards(S,p,2,'Blackmailer')}}
+  const i=S.enc.indexOf(e),pv=i>0&&!S.enc[i-1].hid?S.enc[i-1].c[p]:null;
+  if(S.loc==='auction'&&pv&&inf(S,u)<inf(S,pv)&&discardTop(S,p,1))msg(S,`Auction House: ${N(S,p)} discards the top card of their deck.`);
+  if(S.loc==='catacombs'&&pv&&fac(c.n)===fac(S.C[pv].n))lose[p]=1}
+ if(lose[0]&&lose[1])end(S,-1,'Haunted Catacombs claims both players.');
+ if(lose[0]||lose[1])end(S,lose[0]?1:0,`Haunted Catacombs: ${N(S,lose[0]?0:1)} repeated a faction.`);
+ const i=S.enc.indexOf(e);if(i<0)return;
+ const r=evalAll(S).R[i];
+ if(r.w===-1){msg(S,'Tie: no signet, no ability.');return}
+ const L=1-r.w;msg(S,`${N(S,r.w)} wins the encounter. ${N(S,L)}'s ${def(S,e.c[L]).n} activates.`);
+ const before=new Map(evalAll(S).R.map((x,k)=>[S.enc[k],x.win]));
+ activate(S,L,e.c[L]);
+ if(S.loc==='serpent'){const{R}=evalAll(S),ci=S.enc.indexOf(e);S.enc.forEach((x,k)=>{if((ci<0||k<ci)&&before.has(x)&&R[k].win>=0&&before.get(x)!==R[k].win){const p=R[k].win;msg(S,`Serpent Temple: ${N(S,p)} wins a past encounter and draws ${draw(S,p,1)}.`);chooseDiscards(S,1-p,1,'Serpent Temple')}})}
+ checkWins(S,false)}
+
+function round(S){
+ S.round++;const fog=S.loc==='fog';
+ const can=[0,1].map(p=>S.P[p].hand.length>0);
+ if(!can[0]||!can[1]){
+  const hi=S.enc.find(e=>e.hid);if(hi){hi.hid=false;resolve(S,hi);checkWins(S,true)}
+  if(!can[0]&&!can[1]){const{tot}=evalAll(S);end(S,tot[0]>tot[1]?0:tot[1]>tot[0]?1:-1,'Neither player can play a card.')}
+  end(S,can[0]?0:1,`${N(S,can[0]?1:0)} has no card to play.`)}
+ S.pick=[null,null];const first=S.reveal;S.reveal=null;S.faceUp=first;
+ const take=a=>{const P=S.P[a.p];P.hand.splice(P.hand.indexOf(a.v),1);S.pick[a.p]=a.v};
+ if(first!==null){take(ask(S,{k:'play',who:[first]}));msg(S,`${N(S,first)} plays ${cn(S,S.pick[first])} face up.`);take(ask(S,{k:'play',who:[1-first]}))}
+ else while(S.pick[0]===null||S.pick[1]===null)take(ask(S,{k:'play',who:[0,1].filter(p=>S.pick[p]===null)}));
+ const e={c:S.pick.slice(),hid:fog};S.pick=[null,null];S.faceUp=null;
+ for(const p of [0,1]){const c=S.C[e.c[p]],P=S.P[p];c.m+=P.next;P.next=0;c.lib=P.lib;P.lib=0;c.bm=P.bm;P.bm=null;c.eq=P.eng;P.eng=0}
+ S.enc.push(e);
+ if(fog){msg(S,'Both cards go down into the fog.');const pe=S.enc[S.enc.length-2];if(pe&&pe.hid){pe.hid=false;resolve(S,pe)}}
+ else resolve(S,e);
+ for(const u of e.c){if(u&&encOf(S,u)>=0&&S.C[u].eq){S.C[u].m+=S.C[u].eq;msg(S,`Engineer: ${def(S,u).n} gets +${S.C[u].eq}.`);S.C[u].eq=0}}
+ for(const p of [0,1]){const P=S.P[p];let n=S.loc==='library'?2:S.loc==='bazaar'?0:S.loc==='scrapyard'?(P.deck.length>=2?2:1):1;
+  n+=P.extra;P.extra=0;const got=draw(S,p,n);
+  if(S.loc==='scrapyard'&&got>=2){const u=opt(S,p,'Scrapyard: put a card from your hand under your deck',P.hand.map(u=>({v:u,l:cn(S,u)})));P.hand.splice(P.hand.indexOf(u),1);P.deck.unshift(u);msg(S,`${N(S,p)} puts a card under their deck.`)}}
+ checkWins(S,true)}
+
+function run(setup,actions){
+ const S=init(setup);S.A=actions;
+ try{for(let k=0;k<60;k++)round(S)}catch(x){if(x instanceof Need)S.need=x.s;else if(x!==OVER)throw x}
+ return S}
+
+// ---------- computer opponent ----------
+const AV={I:[1,.4,-.3,1,.4,.3,.8,.6,.6,.9,.7,.5,.9,.8,.9,50],II:[1,.4,.5,.8,.4,.3,.6,.3,.4,.7,.6,1,.6,.6,1.5,1.2]};
+function aiPlay(S,p){
+ const o=1-p,av=AV[S.set],seen=S.faceUp===o&&S.pick[o];
+ const pool=seen?[S.pick[o]]:[...S.P[o].hand,...S.P[o].deck];
+ const last=S.enc.length?S.enc[S.enc.length-1].c[p]:null;
+ let best=S.P[p].hand[0],bv=-1e9;
+ for(const u of S.P[p].hand){const c=S.C[u],a=c.n+S.P[p].next;let v=0;
+  for(const x of pool){const b=S.C[x].n+S.P[o].next;if(a>b)v+=1-.7*av[S.C[x].n-1];else if(a<b)v+=av[c.n-1]-1}
+  v=v/pool.length-c.n*.03+Math.random()*.15;
+  if(S.loc==='catacombs'&&last&&fac(S.C[last].n)===fac(c.n))v-=100;
+  if(v>bv){bv=v;best=u}}
+ return best}
+function aiOpt(setup,actions,spec){
+ const p=spec.p,o=1-p;let best=spec.o[0].v,bv=-1e9;
+ for(const x of spec.o){const S=run(setup,[...actions,{t:'opt',p,v:x.v}]);let v;
+  if(S.over)v=S.over.w===p?1e4:S.over.w<0?0:-1e4;
+  else{const{tot}=evalAll(S);v=tot[p]-tot[o]+.12*(S.P[p].hand.length-S.P[o].hand.length)+.03*(S.P[p].deck.length-S.P[o].deck.length)}
+  v+=Math.random()*.01;if(v>bv){bv=v;best=x.v}}
+ return best}
+
+// ---------- card photos (IndexedDB, this device only) ----------
+const ARTB={},ART={},PEERART={};
+let dbp=null;
+const idb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('cardia-art',1);r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+function setArt(k,b){if(ART[k])URL.revokeObjectURL(ART[k]);if(b){ARTB[k]=b;ART[k]=URL.createObjectURL(b)}else{delete ARTB[k];delete ART[k]}}
+async function artTx(mode,fn){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('img',mode);const r=fn(t.objectStore('img'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})}
+const artPut=async(k,b)=>{await artTx('readwrite',s=>s.put(b,k));setArt(k,b)};
+const artDel=async k=>{await artTx('readwrite',s=>s.delete(k));setArt(k,null)};
+async function artLoad(){try{const d=await idb();await new Promise(res=>{const c=d.transaction('img').objectStore('img').openCursor();c.onsuccess=e=>{const x=e.target.result;if(x){setArt(x.key,x.value);x.continue()}else res()};c.onerror=res})}catch(e){}}
+const artURL=k=>ART[k]||PEERART[k];
+async function shrink(file){const img=await createImageBitmap(file);const h=Math.min(760,img.height),w=Math.round(img.width*h/img.height);const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+const toDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+
+// ---------- app state ----------
+const $=id=>document.getElementById(id);
+let G={mode:null,setup:null,actions:[],seat:0,code:null},S=null,UI={sel:null,info:null},aiTimer=null;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+function save(){if(G.mode==='ai')ls.set('cardia.ai',{setup:G.setup,actions:G.actions});if(G.mode==='host')ls.set('cardia.hosted',{code:G.code,setup:G.setup,actions:G.actions,over:!!(S&&S.over)})}
+function refresh(){if(!G.setup)return;S=run(G.setup,G.actions);if(UI.sel&&!S.P[G.seat].hand.includes(UI.sel))UI.sel=null;render();save();maybeAI()}
+function act(a){
+ if(G.mode==='guest'){if(conn&&conn.open)conn.send({type:'act',a});else flash('Not connected to your friend right now. Reconnecting…');return}
+ G.actions.push(a);refresh();if(G.mode==='host')sendState()}
+function maybeAI(){
+ clearTimeout(aiTimer);if(G.mode!=='ai'||!S||S.over||!S.need)return;const n=S.need,len=G.actions.length;
+ if(n.k==='play'&&n.who.includes(1))aiTimer=setTimeout(()=>{if(G.actions.length===len)act({t:'play',p:1,v:aiPlay(S,1)})},650);
+ else if(n.k==='opt'&&n.p===1)aiTimer=setTimeout(()=>{if(G.actions.length===len)act({t:'opt',p:1,v:aiOpt(G.setup,G.actions,n)})},800)}
+function flash(t){$('prompt').insertAdjacentHTML('afterbegin',`<p class="err">${esc(t)}</p>`)}
+
+// ---------- live play (PeerJS, browser to browser) ----------
+let peer=null,conn=null,NET={status:'',ok:false},retryT=null;
+const PID=c=>'duelcardia-'+c.toLowerCase();
+const link=()=>location.origin+location.pathname+'?join='+G.code;
+function setNet(status,ok){NET={status,ok:!!ok};$('joinStatus').textContent=status;if(S&&!$('game').hidden)render()}
+function killNet(){clearTimeout(retryT);try{conn&&conn.close()}catch(e){}try{peer&&peer.destroy()}catch(e){}peer=conn=null;NET={status:'',ok:false}}
+function sendState(){if(conn&&conn.open)conn.send({type:'state',setup:G.setup,actions:G.actions})}
+async function sendArt(c){const items=[];for(const k in ARTB)items.push({k,b:await ARTB[k].arrayBuffer()});if(items.length&&c.open)c.send({type:'art',items})}
+function wire(c){
+ c.on('data',d=>onData(d));
+ c.on('open',()=>{if(conn!==c)return;if(G.mode==='host'){setNet('Your friend is connected.',1);sendState()}else{setNet('Connected.',1);c.send({type:'hello',name:myName()})}sendArt(c)});
+ c.on('close',()=>{if(conn!==c)return;conn=null;if(G.mode==='host')setNet('Your friend left. They can rejoin with the same link.');else if(G.mode==='guest'){setNet('Lost the connection. Reconnecting…');retryT=setTimeout(guestConnect,3000)}});
+ c.on('error',()=>{})}
+function onData(d){
+ if(!d||typeof d!=='object')return;
+ if(d.type==='art'&&Array.isArray(d.items)){for(const it of d.items){if(typeof it.k==='string'&&/^[\w-]{1,20}$/.test(it.k)&&it.b){if(PEERART[it.k])URL.revokeObjectURL(PEERART[it.k]);PEERART[it.k]=URL.createObjectURL(new Blob([it.b],{type:'image/jpeg'}))}}if(S&&!$('game').hidden)render();return}
+ if(G.mode==='host'){
+  if(d.type==='hello'){const nm=String(d.name||'Friend').slice(0,20);if(S&&S.names[1]!==nm){G.actions.push({t:'tool',k:'name',p:1,v:nm});refresh()}sendState()}
+  if(d.type==='act'&&d.a&&typeof d.a==='object'){G.actions.push({...d.a,p:1});refresh();sendState()}}
+ else if(G.mode==='guest'){
+  if(d.type==='state'&&d.setup&&Array.isArray(d.actions)){G.setup=d.setup;G.actions=d.actions;if($('game').hidden)startGame();else refresh()}
+  if(d.type==='full'){setNet('That game already has two players.');killNet()}}}
+function hostOpen(){
+ try{peer&&peer.destroy()}catch(e){}conn=null;setNet('Opening the table…');
+ if(!window.Peer){setNet('Live play could not load. Check your internet connection and reload.');return}
+ peer=new Peer(PID(G.code),window.PEER_OPTS);
+ peer.on('open',()=>setNet('Waiting for your friend to open the link.'));
+ peer.on('connection',c=>{if(conn&&conn.open){c.on('open',()=>{c.send({type:'full'});setTimeout(()=>c.close(),800)});return}conn=c;wire(c)});
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+ peer.on('error',e=>{if(e.type==='unavailable-id'){setNet('Reopening the table… this can take a few seconds.');retryT=setTimeout(hostOpen,4000)}else if(e.type!=='peer-unavailable'){setNet('Connection problem ('+e.type+'). Retrying…');clearTimeout(retryT);retryT=setTimeout(hostOpen,5000)}})}
+function guestStart(code){
+ killNet();G={mode:'guest',setup:null,actions:[],seat:1,code};ls.set('cardia.joined',code);
+ if(!window.Peer){setNet('Live play could not load. Check your internet connection and reload.');return}
+ setNet('Connecting…');peer=new Peer(window.PEER_OPTS);
+ peer.on('open',guestConnect);
+ peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+ peer.on('error',e=>{if(e.type==='peer-unavailable'){setNet('Your friend\u2019s game isn\u2019t open right now. Trying again…');clearTimeout(retryT);retryT=setTimeout(guestConnect,4000)}else{setNet('Connection problem ('+e.type+'). Retrying…');const c=G.code;clearTimeout(retryT);retryT=setTimeout(()=>{if(G.mode==='guest'&&G.code===c){const keep={setup:G.setup,actions:G.actions};guestStart(c);Object.assign(G,keep)}},5000)}})}
+function guestConnect(){clearTimeout(retryT);if(!peer||peer.destroyed||G.mode!=='guest')return;if(peer.disconnected){try{peer.reconnect()}catch(e){}return}conn=peer.connect(PID(G.code),{reliable:true});wire(conn)}
+
+// ---------- rendering ----------
+function card(u,o={}){
+ if(o.back){const a=S&&artURL('back-'+S.set);return a?`<div class="card back art" style="background-image:url('${a}')"></div>`:`<div class="card back"><i></i></div>`}
+ const c=S.C[u],d=def(S,u),f=fac(c.n),a=artURL(S.set+'-'+c.n);
+ const m=c.m?`<b class="mod${c.m<0?' neg':''}">${c.m>0?'+':'−'}${Math.abs(c.m)}<small>= ${inf(S,u)}</small></b>`:'';
+ const og=c.o?'<b class="ong" title="Ongoing token">∞</b>':'';
+ const sg=o.sig?`<span class="sigs">${'<i class="ring"></i>'.repeat(o.sig)}</span>`:'';
+ return `<div class="card f${f}${a?' art':''} ${o.cls||''}" ${a?`style="background-image:url('${a}')"`:''} data-u="${u}" tabindex="0" role="button" aria-label="${esc(d.n)}, influence ${inf(S,u)}">
+ <span class="no">${c.n}</span><svg class="em" viewBox="0 0 40 40" aria-hidden="true">${EMB[f]}</svg><span class="nm">${esc(d.n)}</span><span class="ty">${d.t==='o'?'Ongoing':'Instant'}</span>${m}${og}${sg}${o.tag?`<em class="tag">${o.tag}</em>`:''}</div>`}
+function rings(n){let h='';for(let i=0;i<Math.max(5,n);i++)h+=i<n?'<i class="ring"></i>':'<i class="slot"></i>';return `<span class="rings" aria-label="${n} signets">${h}</span>`}
+function strip(p,tot){const P=S.P[p],me=p===G.seat;
+ return `<span class="who">${esc(N(S,p))}</span>${rings(tot[p])}<span class="stat">Hand <b>${P.hand.length}</b></span>${me?'':`<span class="mini">${'<i></i>'.repeat(Math.min(P.hand.length,10))}</span>`}
+ <span class="stat">Deck <b>${P.deck.length}</b></span><button class="ghost" data-pile="${p}">Discards (${P.disc.length})</button>${P.next?`<span class="stat">Next card <b>${P.next>0?'+':'−'}${Math.abs(P.next)}</b></span>`:''}${P.eng?'<span class="stat">Engineer <b>+5</b> waiting</span>':''}${P.lib?'<span class="stat">Librarian <b>±2</b> waiting</span>':''}${P.bm?`<span class="stat">Blackmailed: <b>${FN[P.bm]}</b></span>`:''}
+ <div class="pile" id="pile${p}" hidden>${P.disc.map(u=>card(u)).join('')||'<span class="stat">Empty</span>'}</div>`}
+function infoHTML(u){const c=S.C[u],d=def(S,u),a=artURL(S.set+'-'+c.n);return `${a?`<img src="${a}" alt="">`:''}<div><h3>${c.n} · ${esc(d.n)}</h3><p>${esc(d.x)}</p><p class="meta">${FN[fac(c.n)]} faction · ${d.t==='o'?'Ongoing':'Instant'} · current influence ${inf(S,u)}${c.o?' · ongoing token':''}</p></div>`}
+function render(){
+ const me=G.seat,op=1-me,{R,tot}=evalAll(S),n=S.need;
+ const opts=n&&n.k==='opt'&&n.p===me&&!S.over?new Set(n.o.map(o=>o.v)):new Set();
+ const pk=u=>opts.has(u)?' pickable':'';
+ $('oppStrip').innerHTML=strip(op,tot);$('meStrip').innerHTML=strip(me,tot);
+ let cols=S.enc.map((e,i)=>{const r=R[i];const cell=p=>{const u=e.c[p];if(!u)return '<div class="card gap"></div>';
+   if(e.hid)return p===me?card(u,{cls:'peek',tag:'Face down'}):card(u,{back:1});
+   return card(u,{sig:r.sig[p],cls:(r.win===p?'won':r.win>=0?'lost':'')+pk(u)})};
+  return `<div class="enc">${cell(op)}<span class="ei">${i+1}${!r.hid&&r.w===-1?' · tie':''}</span>${cell(me)}</div>`}).join('');
+ if(n&&n.k==='play'&&!S.over){const t=S.pick[op]?(S.faceUp===op?card(S.pick[op],{tag:'Face up'}):card(null,{back:1})):'<div class="card empty"></div>';
+  const b=S.pick[me]?card(S.pick[me],{tag:'Face down',cls:'peek'}):'<div class="card empty"></div>';
+  cols+=`<div class="enc pend">${t}<span class="ei">${S.enc.length+1}</span>${b}</div>`}
+ $('board').innerHTML=cols;$('board').scrollLeft=1e6;
+ let h='';
+ if(S.over){const w=S.over.w;h=`<h2>${w<0?'A draw':w===me?'You rule Cardia!':esc(N(S,w))+' wins'}</h2><p>${esc(S.over.why)}</p><div class="opts"><button data-go="menu">New game</button></div>`}
+ else if(n&&n.k==='play'){
+  if(n.who.includes(me)){const fu=S.faceUp===op&&S.pick[op];h=`<h2>Choose a card to play${S.faceUp===me?' face up':''}</h2><p>${fu?`${esc(N(S,op))} had to show their card first.`:S.faceUp===me?'Fortune Teller: you play first, face up.':S.pick[op]?`${esc(N(S,op))} has already chosen.`:'Pick a card from your hand, then confirm.'}</p><div class="opts"><button data-go="play" ${UI.sel?'':'disabled'}>${UI.sel?'Play '+esc(def(S,UI.sel).n):'Select a card below'}</button></div>`}
+  else h=`<h2>Waiting for ${esc(N(S,op))}</h2><p>Your card is down.</p>`}
+ else if(n&&n.k==='opt'){
+  if(n.p===me)h=`<h2>${esc(n.q)}</h2><p>Choose below${[...opts].some(v=>S.C[v])?', or tap a glowing card':''}.</p><div class="opts">${n.o.map((o,i)=>`<button data-opt="${i}">${esc(o.l)}</button>`).join('')}</div>`;
+  else h=`<h2>Waiting for ${esc(N(S,op))}</h2><p>They are deciding: ${esc(n.q.replace(/^.*?: /,''))}</p>`}
+ if(G.mode==='host'||G.mode==='guest'){
+  h+=`<div class="net"><span class="dot${NET.ok?' on':''}"></span>${esc(NET.status||'')}</div>`;
+  if(G.mode==='host'&&!NET.ok&&!S.over)h+=`<div class="share"><input readonly id="shareLink" value="${esc(link())}" aria-label="Join link"><button class="ghost" data-go="copy">Copy link</button>${navigator.share?'<button class="ghost" data-go="share">Share</button>':''}</div><p class="stat">Game code <b>${esc(G.code)}</b></p>`}
+ $('prompt').innerHTML=h;
+ $('hand').innerHTML=S.P[me].hand.map(u=>card(u,{cls:(u===UI.sel?'sel':'')+pk(u)})).join('')||'<span class="stat">Your hand is empty.</span>';
+ $('info').innerHTML=UI.info&&S.C[UI.info]?infoHTML(UI.info):'<p class="meta">Tap or hover over any card to read its ability.</p>';
+ $('log').innerHTML=S.msgs.slice().reverse().slice(0,80).map(m=>`<li><span class="r">R${m.r}</span> ${esc(m.t)}</li>`).join('');
+ const inPlay=S.enc.flatMap(e=>e.hid?[]:e.c.filter(Boolean));
+ $('toolBody').innerHTML=`<p class="stat">For house rules or fixing a ruling. Every change is written to the log.</p>
+ <select id="toolCard" aria-label="Card in play">${inPlay.map(u=>`<option value="${u}">${S.C[u].p===me?'Your':'Their'} ${esc(cn(S,u))}</option>`).join('')}</select>
+ <div class="tb">${[1,-1,3,-3,5,-5].map(v=>`<button class="ghost" data-tool="mod" data-v="${v}">${v>0?'+':'−'}${Math.abs(v)}</button>`).join('')}<button class="ghost" data-tool="ong">Ongoing token</button></div>
+ <div class="tb"><button class="ghost" data-tool="draw">Draw a card</button><button class="ghost" data-tool="shuf">Shuffle my deck</button><button class="ghost" data-tool="sig" data-v="1">Take a signet</button><button class="ghost" data-tool="sig" data-v="-1">Return a signet</button>${UI.sel?`<button class="ghost" data-tool="disc">Discard ${esc(def(S,UI.sel).n)}</button>`:''}</div>`;
+ $('locchip').textContent=S.loc?`Location: ${LOCS[S.loc][0]}`:`Deck ${S.set} · no location`;
+ $('locBox').hidden=!S.loc;
+ if(S.loc){const a=artURL('loc-'+S.loc);$('locBody').innerHTML=`${a?`<img src="${a}" alt="">`:''}<div><h3>${esc(LOCS[S.loc][0])}</h3><p>${esc(LOCS[S.loc][2])}</p></div>`}
+ $('undoBtn').hidden=G.mode!=='ai'||!G.actions.some(a=>a.p===0)}
+
+$('rules').innerHTML=`<ol><li>Each player has the same 16 cards. You start with 5 in hand.</li><li>Each round, both play a card face down, then reveal. Higher influence takes a signet.</li><li>Only the losing card's ability fires. A tie gives no signet and no ability.</li><li>Cards stay on the table. Modifiers and ongoing abilities can flip earlier encounters, and the signet moves with them (the newly losing card's ability does not fire).</li><li>At the end of each round, draw 1. An empty deck just means no draw.</li><li>Five or more signets at the end of a round (and more than your opponent) wins. So does the Djinn, or your opponent being unable to play a card.</li></ol>
+<p><b>Locations</b>: ${Object.values(LOCS).map(l=>`${l[0]} (${l[1]}): ${l[2]}`).join(' ')}</p><p class="stat">Card wording here is a summary, checked against the published rulebook. Use Table tools if your group rules something differently.</p>`;
+
+// ---------- card photos screen ----------
+let pendingKey=null,pendingBulk=null;
+function renderArt(){
+ const slot=(k,l,sub,cls='')=>`<div class="aslot"><button class="atile ${cls}${ART[k]?' has':''}" data-art="${k}" ${ART[k]?`style="background-image:url('${ART[k]}')" aria-label="Replace photo: ${esc(l)}"`:''}>${ART[k]?'':esc(l)}</button><small>${esc(sub)}</small>${ART[k]?`<button class="ghost x" data-artdel="${k}">Remove</button>`:''}</div>`;
+ const deck=s=>`<h3>Deck ${s}</h3><div class="opts"><button class="ghost" data-bulk="${s}">Add all 16 at once</button></div><small class="stat">For "all at once", photograph cards 1 to 16 in order, then select all 16 photos.</small><div class="artgrid">${DECK[s].map((d,i)=>slot(s+'-'+(i+1),(i+1)+' '+d.n,d.n)).join('')}</div>`;
+ $('artGrid').innerHTML=deck('I')+deck('II')+`<h3>Card backs</h3><div class="artgrid">${slot('back-I','Deck I back','Deck I back')}${slot('back-II','Deck II back','Deck II back')}</div><h3>Locations</h3><div class="artgrid">${Object.entries(LOCS).map(([k,l])=>slot('loc-'+k,l[0],l[0],'loc')).join('')}</div>`}
+async function addPhoto(k,file){try{await artPut(k,await shrink(file))}catch(e){alertBox('That photo could not be read.')}}
+function alertBox(t){$('artGrid').insertAdjacentHTML('afterbegin',`<p class="err">${esc(t)}</p>`)}
+$('fileIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(f&&pendingKey){await addPhoto(pendingKey,f);renderArt()}};
+$('bulkIn').onchange=async e=>{const fs=[...e.target.files].sort((a,b)=>a.lastModified-b.lastModified||a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';
+ for(let i=0;i<Math.min(16,fs.length);i++)await addPhoto(pendingBulk+'-'+(i+1),fs[i]);renderArt();if(fs.length!==16)alertBox(`You picked ${fs.length} photos, so ${Math.min(16,fs.length)} cards were filled in order.`)};
+$('packIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{const o=JSON.parse(await f.text());for(const[k,v]of Object.entries(o))if(/^[\w-]{1,20}$/.test(k)&&typeof v==='string'&&v.startsWith('data:image/'))await artPut(k,await (await fetch(v)).blob());renderArt()}catch(err){alertBox('That file is not a Cardia photo file.')}};
+function showArt(){$('menu').hidden=true;$('game').hidden=true;$('artView').hidden=false;renderArt()}
+function closeArt(){$('artView').hidden=true;if(S&&G.mode)$('game').hidden=false,render();else showMenu()}
+
+// ---------- events ----------
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button,.card[data-u]');if(!t)return;
+ if(t.dataset.art){pendingKey=t.dataset.art;$('fileIn').click();return}
+ if(t.dataset.artdel){await artDel(t.dataset.artdel);renderArt();return}
+ if(t.dataset.bulk){pendingBulk=t.dataset.bulk;$('bulkIn').click();return}
+ const go=t.dataset.go;
+ if(go==='closeArt'){closeArt();return}
+ if(go==='importArt'){$('packIn').click();return}
+ if(go==='exportArt'){const o={};for(const k in ARTB)o[k]=await toDataURL(ARTB[k]);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='cardia-card-photos.json';document.body.append(a);a.click();a.remove();return}
+ if(go==='copy'){try{await navigator.clipboard.writeText(link());t.textContent='Copied'}catch(err){$('shareLink').select()}return}
+ if(go==='share'){try{await navigator.share({title:'Duel for Cardia',text:'Join my Duel for Cardia game',url:link()})}catch(err){}return}
+ if(go==='menu'){showMenu();return}
+ if(!S)return;
+ if(t.dataset.u){const u=t.dataset.u,n=S.need;UI.info=u;
+  if(n&&n.k==='opt'&&n.p===G.seat&&n.o.some(o=>o.v===u)){act({t:'opt',p:G.seat,v:u});return}
+  if(S.P[G.seat].hand.includes(u))UI.sel=UI.sel===u?null:u;
+  render();return}
+ if(go==='play'&&UI.sel){const v=UI.sel;UI.sel=null;act({t:'play',p:G.seat,v});return}
+ if(t.dataset.opt!==undefined){act({t:'opt',p:G.seat,v:S.need.o[+t.dataset.opt].v});return}
+ if(t.dataset.pile!==undefined){const el=$('pile'+t.dataset.pile);el.hidden=!el.hidden;return}
+ if(t.dataset.tool){const k=t.dataset.tool,a={t:'tool',k,p:G.seat};if(k==='mod'||k==='ong'){a.u=$('toolCard').value;if(!a.u)return}if(k==='mod'||k==='sig')a.v=+t.dataset.v;if(k==='disc')a.u=UI.sel;act(a)}
+});
+document.addEventListener('pointerover',e=>{const c=e.target.closest('.card[data-u]');if(c&&S&&e.pointerType==='mouse'&&UI.info!==c.dataset.u){UI.info=c.dataset.u;$('info').innerHTML=infoHTML(UI.info)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.card[data-u]')){e.preventDefault();e.target.click()}});
+$('undoBtn').onclick=()=>{if(G.mode!=='ai')return;clearTimeout(aiTimer);while(G.actions.length){const a=G.actions.pop();if(a.p===0&&a.t!=='tool')break}refresh()};
+$('menuBtn').onclick=showMenu;
+$('artBtn').onclick=showArt;
+
+function showMenu(){clearTimeout(aiTimer);killNet();G={mode:null,setup:null,actions:[],seat:0,code:null};S=null;
+ $('menu').hidden=false;$('game').hidden=true;$('artView').hidden=true;$('undoBtn').hidden=true;$('locchip').textContent='';$('joinStatus').textContent='';
+ $('aiResume').hidden=!ls.get('cardia.ai');const h=ls.get('cardia.hosted');$('hostResume').hidden=!h||h.over;if(h)$('hostResume').textContent='Resume live game '+h.code;
+ if(history.replaceState&&location.search)history.replaceState(null,'',location.pathname);drawFan()}
+function startGame(){$('menu').hidden=true;$('artView').hidden=true;$('game').hidden=false;UI={sel:null,info:null};refresh()}
+function settings(){const loc=$('locIn').value;const keys=Object.keys(LOCS);
+ return{seed:Math.floor(Math.random()*2**31),deck:$('deckIn').value,loc:loc==='random'?keys[Math.floor(Math.random()*keys.length)]:loc||null}}
+const myName=()=>($('nameIn').value.trim()||'Player').slice(0,20);
+$('locIn').innerHTML=`<option value="">No location (recommended first)</option><option value="random">Random location</option>`+Object.entries(LOCS).map(([k,l])=>`<option value="${k}">${l[0]} · difficulty ${l[1]}</option>`).join('');
+$('nameIn').value=ls.get('cardia.name')||'';
+$('nameIn').addEventListener('change',()=>ls.set('cardia.name',$('nameIn').value.trim()));
+$('aiBtn').onclick=()=>{killNet();G={mode:'ai',setup:{...settings(),names:[$('nameIn').value.trim()||'You','Computer']},actions:[],seat:0,code:null};startGame()};
+$('aiResume').onclick=()=>{const g=ls.get('cardia.ai');if(!g)return;G={mode:'ai',setup:g.setup,actions:g.actions,seat:0,code:null};startGame()};
+$('hostBtn').onclick=()=>{killNet();const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
+ G={mode:'host',setup:{...settings(),names:[myName(),'Friend']},actions:[],seat:0,code};startGame();hostOpen()};
+$('hostResume').onclick=()=>{const h=ls.get('cardia.hosted');if(!h)return;killNet();G={mode:'host',setup:h.setup,actions:h.actions,seat:0,code:h.code};startGame();hostOpen()};
+$('joinBtn').onclick=()=>{const code=$('codeIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){$('joinStatus').textContent='Enter the 5-letter code from your friend.';return}ls.set('cardia.name',$('nameIn').value.trim());guestStart(code)};
+
+function drawFan(){S=init({seed:7,deck:'I',loc:null,names:['','']});$('fan').innerHTML=['a16','a7','a12','a1','a14'].map((u,i)=>card(u).replace('class="card','style="--r:'+(i*6-12)+'deg" class="card')).join('');S=null}
+
+const q=new URLSearchParams(location.search).get('join');
+showMenu();
+$('codeIn').value=ls.get('cardia.joined')||'';
+if(q){$('codeIn').value=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6);$('friendBox').classList.add('joinhi');$('joinStatus').textContent='You\u2019ve been invited. Enter your name above, then press Join.';$('friendBox').scrollIntoView({block:'center'})}
+artLoad().then(()=>{if(!S)drawFan();else render()});
+}
+</script>
+</body>
+</html>
