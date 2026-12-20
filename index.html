@@ -106,6 +106,23 @@ summary{font:600 16px Cinzel,serif;cursor:pointer;min-height:32px}
 </style>
 <style>
 [hidden]{display:none!important}
+/* larger cards with ability text */
+:root{--cw:clamp(104px,12vw,140px)}
+.card{display:flex;flex-direction:column;gap:3px;padding:6px 7px 7px;aspect-ratio:5/7;height:auto}
+.card .hd{display:flex;justify-content:space-between;align-items:flex-start}
+.card .no{position:static;font-size:calc(var(--cw)*.22)}
+.card .em{position:static;width:30%;flex:none}
+.card .nm{position:static;background:none;padding:0;text-align:left;font-size:calc(var(--cw)*.105);line-height:1.1}
+.card .ty{position:static;text-align:left;font-size:11px;opacity:.85}
+.card .tx{flex:1;background:#0008;border-radius:6px;padding:4px 5px;font:500 calc(var(--cw)*.088)/1.22 "Alegreya Sans",sans-serif}
+.hand{--cw:clamp(132px,17vw,176px);flex-wrap:wrap;overflow:visible;justify-content:center}
+.hand .card .tx{font-size:max(13px,calc(var(--cw)*.083))}
+.pile .card .tx,.fan .card .tx,.pile .card .ty{display:none}
+.pile .card .nm{font-size:10px}
+.card.art .hd,.card.art .tx{display:none}
+.card.back,.card.empty,.card.gap{padding:0}
+@media(max-width:600px){:root{--cw:108px}.hand{--cw:min(calc(50vw - 30px),190px);gap:8px;padding-inline:0}header h1{flex-basis:100%}header .loc{order:9;flex-basis:100%}header button{flex:1;padding:8px 6px}}
+
 .card.art{background-size:cover;background-position:center;border-width:2px}
 .card.art .no,.card.art .em,.card.art .nm,.card.art .ty{display:none}
 .card.back.art i{display:none}
@@ -490,7 +507,7 @@ function card(u,o={}){
  const og=c.o?'<b class="ong" title="Ongoing token">∞</b>':'';
  const sg=o.sig?`<span class="sigs">${'<i class="ring"></i>'.repeat(o.sig)}</span>`:'';
  return `<div class="card f${f}${a?' art':''} ${o.cls||''}" ${a?`style="background-image:url('${a}')"`:''} data-u="${u}" tabindex="0" role="button" aria-label="${esc(d.n)}, influence ${inf(S,u)}">
- <span class="no">${c.n}</span><svg class="em" viewBox="0 0 40 40" aria-hidden="true">${EMB[f]}</svg><span class="nm">${esc(d.n)}</span><span class="ty">${d.t==='o'?'Ongoing':'Instant'}</span>${m}${og}${sg}${o.tag?`<em class="tag">${o.tag}</em>`:''}</div>`}
+ <div class="hd"><span class="no">${c.n}</span><svg class="em" viewBox="0 0 40 40" aria-hidden="true">${EMB[f]}</svg></div><span class="nm">${esc(d.n)}</span><span class="ty">${d.t==='o'?'Ongoing':'Instant'}</span><span class="tx">${esc(d.x)}</span>${m}${og}${sg}${o.tag?`<em class="tag">${o.tag}</em>`:''}</div>`}
 function rings(n){let h='';for(let i=0;i<Math.max(5,n);i++)h+=i<n?'<i class="ring"></i>':'<i class="slot"></i>';return `<span class="rings" aria-label="${n} signets">${h}</span>`}
 function strip(p,tot){const P=S.P[p],me=p===G.seat;
  return `<span class="who">${esc(N(S,p))}</span>${rings(tot[p])}<span class="stat">Hand <b>${P.hand.length}</b></span>${me?'':`<span class="mini">${'<i></i>'.repeat(Math.min(P.hand.length,10))}</span>`}
@@ -594,7 +611,7 @@ const myName=()=>($('nameIn').value.trim()||'Player').slice(0,20);
 $('locIn').innerHTML=`<option value="">No location (recommended first)</option><option value="random">Random location</option>`+Object.entries(LOCS).map(([k,l])=>`<option value="${k}">${l[0]} · difficulty ${l[1]}</option>`).join('');
 $('nameIn').value=ls.get('cardia.name')||'';
 $('nameIn').addEventListener('change',()=>ls.set('cardia.name',$('nameIn').value.trim()));
-$('aiBtn').onclick=()=>{killNet();G={mode:'ai',setup:{...settings(),names:[$('nameIn').value.trim()||'You','Computer']},actions:[],seat:0,code:null};startGame()};
+$('aiBtn').onclick=()=>{killNet();G={mode:'ai',setup:{...settings(),names:[myName(),'Computer']},actions:[],seat:0,code:null};startGame()};
 $('aiResume').onclick=()=>{const g=ls.get('cardia.ai');if(!g)return;G={mode:'ai',setup:g.setup,actions:g.actions,seat:0,code:null};startGame()};
 $('hostBtn').onclick=()=>{killNet();const code=Array.from({length:5},()=>'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*31)]).join('');
  G={mode:'host',setup:{...settings(),names:[myName(),'Friend']},actions:[],seat:0,code};startGame();hostOpen()};
